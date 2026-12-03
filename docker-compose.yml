@@ -1,0 +1,37 @@
+services:
+  signpost:
+    build:
+      context: .
+      args:
+        VERSION: dev
+    environment:
+      SIGNPOST_ADDR: ":8080"
+      SIGNPOST_DB: /data/signpost.db
+      SIGNPOST_API_KEYS: "${SIGNPOST_API_KEYS:-demo:demo-api-token-0123456789}"
+      SIGNPOST_WEBHOOK_SECRETS: "${SIGNPOST_WEBHOOK_SECRETS:-demo:demo-webhook-secret-0123456789}"
+      SIGNPOST_PUBLIC_BASE_URL: "${SIGNPOST_PUBLIC_BASE_URL:-http://localhost:8080}"
+      SIGNPOST_LOG_FORMAT: json
+      SIGNPOST_METRICS_PUBLIC: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - signpost-data:/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - signpost
+    restart: unless-stopped
+
+volumes:
+  signpost-data:
+  prometheus-data:
